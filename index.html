@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Black</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            font-family: 'Inter', -apple-system, 'Segoe UI', monospace;
+            height: 100vh;
+            overflow: hidden;
+            color: #e0e0e0;
+        }
+
+        .bg-tech {
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(rgba(30,30,30,0.6) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(30,30,30,0.6) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -2;
+        }
+        .bg-tech::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 40% 30%, rgba(80,80,80,0.1) 0%, #000 90%);
+            pointer-events: none;
+        }
+
+        .launcher {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 1s;
+            opacity: 1;
+        }
+        .launcher.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .play-btn {
+            background: transparent;
+            border: 2px solid #fff;
+            color: #fff;
+            font-size: 2.8rem;
+            padding: 1rem 2.8rem;
+            letter-spacing: 6px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: monospace;
+            box-shadow: 0 0 20px rgba(255,255,255,0.1);
+        }
+        .play-btn:hover {
+            background: #fff;
+            color: #000;
+            transform: scale(1.02);
+            box-shadow: 0 0 35px rgba(255,255,255,0.4);
+        }
+
+        .app-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transition: opacity 0.8s;
+        }
+        .app-container.visible {
+            opacity: 1;
+        }
+
+        .header {
+            padding: 12px 28px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(8px);
+            background: rgba(0,0,0,0.5);
+        }
+        .logo {
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #fff, #aaa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+        .status-badge {
+            font-size: 0.7rem;
+            border: 1px solid #333;
+            padding: 4px 12px;
+            border-radius: 40px;
+            background: #0a0a0a;
+        }
+        .icon-tool {
+            background: none;
+            border: none;
+            color: #ccc;
+            cursor: pointer;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        .icon-tool:hover {
+            color: white;
+        }
+
+        .main-layout {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            padding: 20px 24px;
+            gap: 24px;
+        }
+
+        .courses-panel {
+            width: 280px;
+            background: rgba(10,10,10,0.6);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .panel-header h3 {
+            font-weight: 400;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+        .add-course-btn {
+            background: none;
+            border: 1px solid #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: 0.2s;
+        }
+        .add-course-btn:hover {
+            background: #fff;
+            color: #000;
+        }
+        .course-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .course-item {
+            background: #0a0a0a;
+            border: 1px solid #2a2a2a;
+            border-radius: 18px;
+            padding: 10px 14px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.1s;
+        }
+        .course-item.active {
+            border-color: #fff;
+            background: #1a1a1a;
+            box-shadow: 0 0 6px rgba(255,255,255,0.1);
+        }
+        .course-name {
+            font-weight: 500;
+            word-break: break-word;
+            flex: 1;
+            font-size: 0.9rem;
+        }
+        .course-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .icon-btn:hover {
+            color: white;
+        }
+
+        .tasks-panel {
+            flex: 1;
+            background: rgba(8,8,8,0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .course-notes {
+            background: rgba(0,0,0,0.45);
+            border-radius: 20px;
+            padding: 12px 18px;
+            margin-bottom: 18px;
+            border-left: 3px solid #fff;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: #ccc;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        .dashboard {
+            background: rgba(0,0,0,0.4);
+            border-radius: 24px;
+            padding: 16px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            gap: 12px;
+        }
+        .stat-card {
+            flex: 1;
+            text-align: center;
+            background: rgba(0,0,0,0.3);
+            border-radius: 18px;
+            padding: 8px;
+        }
+        .stats-number {
+            font-size: 1.6rem;
+            font-weight: 300;
+        }
+        .stats-label {
+            font-size: 0.65rem;
+            color: #aaa;
+            text-transform: uppercase;
+        }
+        .progress-container {
+            background: #1a1a1a;
+            border-radius: 20px;
+            height: 4px;
+            margin: 8px 0 12px;
+        }
+        .progress-fill {
+            background: #fff;
+            width: 0%;
+            height: 100%;
+            transition: width 0.3s;
+        }
+        .lottery-area {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 8px;
+            gap: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 40px;
+            padding: 6px 12px;
+        }
+        .lottery-btn {
+            background: #1a1a1a;
+            border: 1px solid #fff;
+            padding: 4px 14px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+        .lottery-result {
+            font-size: 0.75rem;
+            color: #ccc;
+            flex: 1;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 12px;
+        }
+        .task-header h4 {
+            font-weight: 400;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+        .task-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .task-card {
+            background: #0e0e0e;
+            border-radius: 18px;
+            border: 1px solid #2a2a2a;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: 0.1s;
+        }
+        .task-card.completed {
+            opacity: 0.55;
+            background: #080808;
+        }
+        .task-card.completed .task-title {
+            text-decoration: line-through;
+        }
+        .task-info {
+            flex: 1;
+        }
+        .task-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        .task-meta {
+            font-size: 0.65rem;
+            color: #888;
+        }
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .action-btn {
+            background: #1f1f1f;
+            border: 1px solid #fff;
+            padding: 4px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            font-family: monospace;
+        }
+        .action-btn:hover {
+            background: #fff;
+            color: #000;
+        }
+        .reset-btn, .edit-task-btn, .del-task-btn {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .reset-btn:hover, .edit-task-btn:hover, .del-task-btn:hover {
+            color: #fff;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(12px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background: #0c0c0c;
+            width: 450px;
+            max-width: 85%;
+            border: 1px solid #3a3a3a;
+            border-radius: 28px;
+            padding: 24px;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 10px;
+        }
+        .close-modal {
+            cursor: pointer;
+            font-size: 1.3rem;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        input, select, textarea {
+            width: 100%;
+            background: #000;
+            border: 1px solid #3a3a3a;
+            padding: 10px;
+            color: white;
+            border-radius: 16px;
+            outline: none;
+            font-family: monospace;
+        }
+        textarea {
+            resize: vertical;
+        }
+        button {
+            background: #1e1e1e;
+            border: 1px solid #fff;
+            padding: 5px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            color: white;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.9);
+            background: #1a1a1a;
+            border: 1px solid #fff;
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            z-index: 1100;
+            opacity: 0;
+            transition: 0.2s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: #444; }
+
+        @media (max-width: 700px) {
+            .main-layout { flex-direction: column; padding: 12px; gap: 12px; }
+            .courses-panel { width: 100%; max-height: 32%; }
+            .toast { white-space: normal; max-width: 80%; text-align: center; }
+            .stats-number { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-tech"></div>
+<div id="launcher" class="launcher">
+    <button class="play-btn" id="playBtn">▶ INITIATE</button>
+</div>
+<div id="app" class="app-container">
+    <div class="header">
+        <div class="logo">CORE·TRACKER <span style="font-size:0.6rem;">// 全课程管理</span></div>
+        <div class="header-actions">
+            <button class="icon-tool" id="exportDataBtn">📤 EXPORT</button>
+            <button class="icon-tool" id="importDataBtn">📥 IMPORT</button>
+            <div class="status-badge" id="saveStatus">⚡ SYNC</div>
+        </div>
+    </div>
+    <div class="main-layout">
+        <div class="courses-panel">
+            <div class="panel-header">
+                <h3>📁 课程档案</h3>
+                <button class="add-course-btn" id="addCourseBtn">+</button>
+            </div>
+            <div class="course-list" id="courseListContainer"></div>
+        </div>
+        <div class="tasks-panel">
+            <div class="course-notes" id="courseNotes"></div>
+            <div class="dashboard">
+                <div class="stats-row">
+                    <div class="stat-card"><span class="stats-number" id="totalTasks">0</span><div class="stats-label">任务</div></div>
+                    <div class="stat-card"><span class="stats-number" id="completedTasks">0</span><div class="stats-label">完成</div></div>
+                    <div class="stat-card"><span class="stats-number" id="completionRate">0%</span><div class="stats-label">进度</div></div>
+                </div>
+                <div class="progress-container"><div class="progress-fill" id="dashboardProgress"></div></div>
+                <div class="lottery-area">
+                    <button class="lottery-btn" id="lotteryBtn">🎲 抽签</button>
+                    <span class="lottery-result" id="lotteryResult">点击抽选未完成项</span>
+                </div>
+            </div>
+            <div class="task-header">
+                <h4>▸ 执行项</h4>
+                <button class="action-btn" id="addTaskBtn" style="background:#1f1f1f;">+ 新任务</button>
+            </div>
+            <div class="task-list" id="taskListContainer"></div>
+        </div>
+    </div>
+</div>
+<div id="globalModal" class="modal"><div class="modal-content" id="modalContentDynamic"></div></div>
+<div id="toastMessage" class="toast"></div>
+
+<script>
+    // ---------- 数据结构 ----------
+    let courses = [];
+    let currentCourseId = null;
+    let nextCourseId = 1;
+    let nextTaskId = 100;
+    let saveTimeout = null;
+
+    const STORAGE_KEY = 'course_tracker_full_v3';
+    const PRAISE = ["Excellent! 💪","Great! 🎉","Well done! 🌟","Perfect! ✨","You're on fire! 🔥","Keep it up! 🚀","Amazing! 💎"];
+
+    function showToast(msg) {
+        const toast = document.getElementById('toastMessage');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function randomPraise() { return PRAISE[Math.floor(Math.random() * PRAISE.length)]; }
+
+    function debounceSave() {
+        if (saveTimeout) clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(() => {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ courses, currentCourseId, nextCourseId, nextTaskId }));
+            const status = document.getElementById('saveStatus');
+            if (status) { status.innerText = '✓ SAVED'; setTimeout(() => status.innerText = '⚡ SYNC', 1000); }
+        }, 200);
+    }
+
+    // 初始化所有课程（基于Excel文档）
+    function initAllCourses() {
+        const coursesData = [
+            { name: "体育(4)", notes: "📌 刷锻：30次1500米+10次场馆（共40次）\n📌 仰卧起坐：每日练习56个\n📌 理论考试+1500米测试（五月中旬）\n📌 校级比赛有加分",
+              tasks: [
+                  { title: "🏃 刷锻打卡", type: "counter", max: 40, desc: "每次锻炼后点击记录" },
+                  { title: "💪 仰卧起坐·每日练习", type: "daily", desc: "每天完成一组仰卧起坐" },
+                  { title: "📝 理论考试准备", type: "simple", desc: "完成理论考试复习" }
+              ] },
+            { name: "建筑设计原理", notes: "📌 考查课，注重设计思维\n📌 按时完成设计作业\n📌 平时表现+最终成果",
+              tasks: [
+                  { title: "✏️ 设计作业进度", type: "simple", desc: "完成当前设计任务" },
+                  { title: "📖 案例分析整理", type: "simple", desc: "收集经典建筑案例" }
+              ] },
+            { name: "数据科学基础", notes: "📌 出勤10% + 作业10% + 期中30% + 期末50%\n📌 定期查看Canvas，尽早完成作业",
+              tasks: [
+                  { title: "📖 每日学习打卡", type: "daily", desc: "每日复习/完成作业后打卡" },
+                  { title: "📊 期中考试复习", type: "simple", desc: "第9周周末机考" },
+                  { title: "📑 期末考试准备", type: "simple", desc: "第16周周末闭卷" }
+              ] },
+            { name: "形势与政策(4)", notes: "📌 出勤+课堂表现+期末论文\n📌 关注时事热点",
+              tasks: [
+                  { title: "📝 期末论文提交", type: "simple", desc: "完成论文并提交" }
+              ] },
+            { name: "城乡规划导论", notes: "📌 4次知识总结提交(Canvas)\n📌 期中论文1500字(4.29前)\n📌 期末论文5000字(6.17前)",
+              tasks: [
+                  { title: "📚 知识单元总结", type: "counter", max: 4, desc: "每次在Canvas提交后点击" },
+                  { title: "📄 期中论文提交", type: "simple", desc: "1500字，4月29日前" },
+                  { title: "📑 期末论文提交", type: "simple", desc: "5000字，6月17日前" }
+              ] },
+            { name: "城市地理学", notes: "📌 出勤10% + 作业30% + 现场报告20% + 课程论文40%\n📌 不超过五次平时作业",
+              tasks: [
+                  { title: "📊 平时作业打卡", type: "counter", max: 5, desc: "完成一次作业点击一次" },
+                  { title: "📝 现场教学报告", type: "simple", desc: "完成现场报告撰写" },
+                  { title: "📑 课程论文", type: "simple", desc: "期末论文提交" }
+              ] },
+            { name: "建筑设计1", notes: "📌 考勤10% + 平时10% + 期中评图30% + 期末评图50%\n📌 尽早开始设计方案",
+              tasks: [
+                  { title: "🎨 方案深化", type: "simple", desc: "完成阶段设计" },
+                  { title: "📐 期中评图准备", type: "simple", desc: "期中汇报" },
+                  { title: "🏆 期末评图准备", type: "simple", desc: "最终成果提交" }
+              ] },
+            { name: "城市建设史", notes: "📌 出勤 + 几次考试\n📌 课下复习课件PPT",
+              tasks: [
+                  { title: "📖 章节复习", type: "counter", max: 8, desc: "完成一个章节复习打卡" },
+                  { title: "📝 考试准备", type: "simple", desc: "完成课程考试" }
+              ] },
+            { name: "马克思主义基本原理", notes: "📌 考勤10% + 实践报告20% + 小组展示30% + 开卷考试40%",
+              tasks: [
+                  { title: "📋 个人实践报告", type: "simple", desc: "完成报告撰写" },
+                  { title: "👥 小组展示PPT", type: "simple", desc: "课堂展示准备" },
+                  { title: "📖 开卷考试复习", type: "simple", desc: "整理资料" }
+              ] },
+            { name: "风景园林文化与空间", notes: "📌 考勤35% + 城市层面作业65%（第4周布置，14周交）",
+              tasks: [
+                  { title: "🏙️ 城市层面作业", type: "simple", desc: "按时提交" }
+              ] },
+            { name: "人体工程学", notes: "📌 中日两国人体尺寸研究\n📌 研究报告提交",
+              tasks: [
+                  { title: "📏 人体尺寸研究", type: "simple", desc: "完成研究报告" }
+              ] },
+            { name: "身体评价与功能训练", notes: "📌 平时15% + 作业15% + 期中20% + 期末50%\n📌 实践课: 体能测评、功能训练教学",
+              tasks: [
+                  { title: "🏋️ 运动打卡", type: "counter", max: 5, desc: "课后运动打卡" },
+                  { title: "📊 期中汇报", type: "simple", desc: "5分钟自我评价" },
+                  { title: "📈 期末计划汇报", type: "simple", desc: "FITT-VP计划" }
+              ] }
+        ];
+
+        let idCounter = 1;
+        let taskIdCounter = 100;
+        const result = [];
+        for (let i = 0; i < coursesData.length; i++) {
+            const c = coursesData[i];
+            const tasks = c.tasks.map(t => {
+                const taskObj = { id: taskIdCounter++, title: t.title, type: t.type, desc: t.desc };
+                if (t.type === 'counter') {
+                    taskObj.max = t.max;
+                    taskObj.remaining = t.max;
+                    taskObj.completed = false;
+                } else if (t.type === 'daily') {
+                    taskObj.completedToday = false;
+                    taskObj.lastDate = "";
+                } else {
+                    taskObj.completed = false;
+                }
+                return taskObj;
+            });
+            result.push({ id: idCounter++, name: c.name, notes: c.notes, tasks });
+        }
+        return { courses: result, nextCourseId: idCounter, nextTaskId: taskIdCounter };
+    }
+
+    function loadData() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+            const init = initAllCourses();
+            courses = init.courses;
+            nextCourseId = init.nextCourseId;
+            nextTaskId = init.nextTaskId;
+            currentCourseId = courses[0].id;
+        } else {
+            try {
+                const data = JSON.parse(raw);
+                courses = data.courses;
+                currentCourseId = data.currentCourseId;
+                nextCourseId = data.nextCourseId || nextCourseId;
+                nextTaskId = data.nextTaskId || nextTaskId;
+                if (!courses || courses.length === 0) {
+                    const init = initAllCourses();
+                    courses = init.courses;
+                    nextCourseId = init.nextCourseId;
+                    nextTaskId = init.nextTaskId;
+                }
+                if (!currentCourseId) currentCourseId = courses[0].id;
+                // 修复每日任务日期
+                const today = new Date().toDateString();
+                for (let c of courses) {
+                    for (let t of c.tasks) {
+                        if (t.type === 'daily') {
+                            if (t.lastDate !== today) {
+                                t.completedToday = false;
+                                t.lastDate = "";
+                            }
+                        }
+                        if (t.type === 'counter' && t.remaining === undefined) t.remaining = t.max;
+                    }
+                }
+            } catch(e) {
+                const init = initAllCourses();
+                courses = init.courses;
+                nextCourseId = init.nextCourseId;
+                nextTaskId = init.nextTaskId;
+                currentCourseId = courses[0].id;
+            }
+        }
+    }
+
+    // 渲染课程列表
+    function renderCourses() {
+        const container = document.getElementById('courseListContainer');
+        if (!container) return;
+        container.innerHTML = courses.map(c => `
+            <div class="course-item ${currentCourseId === c.id ? 'active' : ''}" data-id="${c.id}">
+                <span class="course-name">${escapeHtml(c.name)}</span>
+                <div class="course-actions">
+                    <button class="icon-btn edit-course" data-id="${c.id}" title="重命名">✎</button>
+                    <button class="icon-btn del-course" data-id="${c.id}" title="删除">🗑</button>
+                </div>
+            </div>
+        `).join('');
+        // 绑定课程事件
+        document.querySelectorAll('.course-item').forEach(el => {
+            el.addEventListener('click', (e) => {
+                if (e.target.closest('.edit-course') || e.target.closest('.del-course')) return;
+                const cid = parseInt(el.dataset.id);
+                if (cid) {
+                    currentCourseId = cid;
+                    renderCourses();
+                    renderCurrentCourse();
+                    debounceSave();
+                }
+            });
+        });
+        document.querySelectorAll('.edit-course').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const cid = parseInt(btn.dataset.id);
+                const course = courses.find(c => c.id === cid);
+                if (course) showEditCourseModal(course);
+            });
+        });
+        document.querySelectorAll('.del-course').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const cid = parseInt(btn.dataset.id);
+                if (confirm(`删除课程“${courses.find(c => c.id === cid)?.name}”及其所有任务？`)) {
+                    courses = courses.filter(c => c.id !== cid);
+                    if (currentCourseId === cid) currentCourseId = courses[0]?.id || null;
+                    renderCourses();
+                    renderCurrentCourse();
+                    debounceSave();
+                }
+            });
+        });
+    }
+
+    // 渲染当前课程
+    function renderCurrentCourse() {
+        const course = courses.find(c => c.id === currentCourseId);
+        if (!course) {
+            document.getElementById('courseNotes').innerHTML = '';
+            document.getElementById('taskListContainer').innerHTML = '<div style="text-align:center;margin-top:40px;">请选择课程</div>';
+            updateDashboard(null);
+            return;
+        }
+        document.getElementById('courseNotes').innerHTML = `<span style="opacity:0.7;">📋 注意事项</span><br>${escapeHtml(course.notes || '暂无备注')}`;
+        const taskContainer = document.getElementById('taskListContainer');
+        if (!course.tasks || course.tasks.length === 0) {
+            taskContainer.innerHTML = '<div style="text-align:center;margin-top:40px;">暂无任务，点击“+ 新任务”创建</div>';
+            updateDashboard(course);
+            return;
+        }
+        taskContainer.innerHTML = course.tasks.map(task => {
+            let statusText = "";
+            let actionHtml = "";
+            if (task.type === 'counter') {
+                const remaining = task.remaining;
+                const doneCount = task.max - remaining;
+                statusText = `${doneCount}/${task.max}`;
+                actionHtml = remaining > 0 ? `<button class="action-btn" data-id="${task.id}" data-type="counter">✔️ 打卡</button>` : `<span style="color:#888;">✓ 已完成</span>`;
+            } else if (task.type === 'daily') {
+                statusText = task.completedToday ? "今日已完成" : "待打卡";
+                actionHtml = !task.completedToday ? `<button class="action-btn" data-id="${task.id}" data-type="daily">✅ 今日完成</button>` : `<span style="color:#888;">今日✓</span>`;
+            } else {
+                statusText = task.completed ? "已完成" : "未完成";
+                actionHtml = !task.completed ? `<button class="action-btn" data-id="${task.id}" data-type="simple">✔️ 标记完成</button>` : `<span style="color:#888;">✓ 已完成</span>`;
+            }
+            const completedFlag = (task.type === 'counter' && task.remaining === 0) || (task.type === 'daily' && task.completedToday) || (task.type === 'simple' && task.completed);
+            return `
+                <div class="task-card ${completedFlag ? 'completed' : ''}" data-taskid="${task.id}">
+                    <div class="task-info">
+                        <div class="task-title">${escapeHtml(task.title)}</div>
+                        <div class="task-meta">${escapeHtml(task.desc || '')} ${statusText ? ` • ${statusText}` : ''}</div>
+                    </div>
+                    <div class="task-actions">
+                        ${actionHtml}
+                        <button class="edit-task-btn" data-id="${task.id}" title="编辑">✎</button>
+                        <button class="del-task-btn" data-id="${task.id}" title="删除">🗑</button>
+                        <button class="reset-btn" data-id="${task.id}" title="重置">↺</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        // 绑定任务按钮事件
+        taskContainer.querySelectorAll('.action-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const tid = parseInt(btn.dataset.id);
+                const task = course.tasks.find(t => t.id === tid);
+                if (!task) return;
+                if (task.type === 'counter') {
+                    if (task.remaining > 0) {
+                        showInputModal(`记录 "${task.title}" 完成内容`, (inputVal) => {
+                            if (inputVal !== null) {
+                                task.remaining--;
+                                if (task.remaining === 0) task.completed = true;
+                                renderCurrentCourse();
+                                debounceSave();
+                                showToast(randomPraise());
+                            }
+                        });
+                    }
+                } else if (task.type === 'daily') {
+                    if (!task.completedToday) {
+                        task.completedToday = true;
+                        task.lastDate = new Date().toDateString();
+                        renderCurrentCourse();
+                        debounceSave();
+                        showToast(randomPraise());
+                    }
+                } else if (task.type === 'simple') {
+                    if (!task.completed) {
+                        task.completed = true;
+                        renderCurrentCourse();
+                        debounceSave();
+                        showToast(randomPraise());
+                    }
+                }
+            });
+        });
+        taskContainer.querySelectorAll('.edit-task-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const tid = parseInt(btn.dataset.id);
+                const task = course.tasks.find(t => t.id === tid);
+                if (task) showEditTaskModal(course, task);
+            });
+        });
+        taskContainer.querySelectorAll('.del-task-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const tid = parseInt(btn.dataset.id);
+                if (confirm('删除此任务？')) {
+                    course.tasks = course.tasks.filter(t => t.id !== tid);
+                    renderCurrentCourse();
+                    debounceSave();
+                }
+            });
+        });
+        taskContainer.querySelectorAll('.reset-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const tid = parseInt(btn.dataset.id);
+                const task = course.tasks.find(t => t.id === tid);
+                if (task) {
+                    if (task.type === 'counter') {
+                        task.remaining = task.max;
+                        task.completed = false;
+                    } else if (task.type === 'daily') {
+                        task.completedToday = false;
+                        task.lastDate = "";
+                    } else if (task.type === 'simple') {
+                        task.completed = false;
+                    }
+                    renderCurrentCourse();
+                    debounceSave();
+                    showToast("已重置");
+                }
+            });
+        });
+        updateDashboard(course);
+    }
+
+    function updateDashboard(course) {
+        if (!course) {
+            document.getElementById('totalTasks').innerText = '0';
+            document.getElementById('completedTasks').innerText = '0';
+            document.getElementById('completionRate').innerText = '0%';
+            document.getElementById('dashboardProgress').style.width = '0%';
+            return;
+        }
+        const tasks = course.tasks || [];
+        let total = tasks.length;
+        let completed = 0;
+        for (let t of tasks) {
+            if ((t.type === 'counter' && t.remaining === 0) || (t.type === 'daily' && t.completedToday) || (t.type === 'simple' && t.completed)) completed++;
+        }
+        const rate = total === 0 ? 0 : Math.round((completed / total) * 100);
+        document.getElementById('totalTasks').innerText = total;
+        document.getElementById('completedTasks').innerText = completed;
+        document.getElementById('completionRate').innerText = `${rate}%`;
+        document.getElementById('dashboardProgress').style.width = `${rate}%`;
+    }
+
+    // 抽签
+    function lottery() {
+        const course = courses.find(c => c.id === currentCourseId);
+        if (!course || !course.tasks.length) {
+            document.getElementById('lotteryResult').innerHTML = "⚠️ 无任务可抽";
+            return;
+        }
+        const incomplete = course.tasks.filter(t => {
+            if (t.type === 'counter') return t.remaining > 0;
+            if (t.type === 'daily') return !t.completedToday;
+            if (t.type === 'simple') return !t.completed;
+            return false;
+        });
+        if (incomplete.length === 0) {
+            document.getElementById('lotteryResult').innerHTML = "🎉 所有任务已完成！太棒了！";
+            return;
+        }
+        const picked = incomplete[Math.floor(Math.random() * incomplete.length)];
+        document.getElementById('lotteryResult').innerHTML = `🎯 ${escapeHtml(picked.title)} &nbsp; <button id="quickDoBtn" style="margin-left:6px; padding:2px 10px;">执行</button>`;
+        const quickBtn = document.getElementById('quickDoBtn');
+        if (quickBtn) {
+            quickBtn.onclick = () => {
+                if (picked.type === 'counter' && picked.remaining > 0) {
+                    showInputModal(`记录 "${picked.title}" 完成内容`, (val) => {
+                        if (val !== null) { picked.remaining--; if (picked.remaining === 0) picked.completed = true; renderCurrentCourse(); debounceSave(); showToast(randomPraise()); }
+                    });
+                } else if (picked.type === 'daily' && !picked.completedToday) {
+                    picked.completedToday = true; picked.lastDate = new Date().toDateString(); renderCurrentCourse(); debounceSave(); showToast(randomPraise());
+                } else if (picked.type === 'simple' && !picked.completed) {
+                    picked.completed = true; renderCurrentCourse(); debounceSave(); showToast(randomPraise());
+                }
+                lottery(); // 刷新抽签显示
+            };
+        }
+    }
+
+    // ----- 课程管理 -----
+    function addCourse() {
+        let name = prompt("课程名称", "新课程");
+        if (!name) return;
+        const newCourse = { id: nextCourseId++, name, notes: "", tasks: [] };
+        courses.push(newCourse);
+        if (!currentCourseId) currentCourseId = newCourse.id;
+        renderCourses();
+        renderCurrentCourse();
+        debounceSave();
+        showToast(`课程“${name}”已添加`);
+    }
+    function showEditCourseModal(course) {
+        let newName = prompt("重命名课程", course.name);
+        if (newName && newName.trim()) {
+            course.name = newName.trim();
+            renderCourses();
+            renderCurrentCourse();
+            debounceSave();
+        }
+    }
+
+    // ----- 任务管理 -----
+    function showAddTaskModal() {
+        const course = courses.find(c => c.id === currentCourseId);
+        if (!course) { alert("请先选择一个课程"); return; }
+        showTaskFormModal(null, course);
+    }
+    function showEditTaskModal(course, task) {
+        showTaskFormModal(task, course);
+    }
+    function showTaskFormModal(task, course) {
+        const isEdit = !!task;
+        const modal = document.getElementById('globalModal');
+        const content = document.getElementById('modalContentDynamic');
+        content.innerHTML = `
+            <div class="modal-header">
+                <span>${isEdit ? '编辑任务' : '新建任务'}</span>
+                <span class="close-modal">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>任务标题</label>
+                <input id="taskTitle" value="${isEdit ? escapeHtml(task.title) : ''}" placeholder="例如：完成论文">
+            </div>
+            <div class="form-group">
+                <label>任务类型</label>
+                <select id="taskType">
+                    <option value="simple" ${isEdit && task.type === 'simple' ? 'selected' : ''}>简单任务（一次性）</option>
+                    <option value="counter" ${isEdit && task.type === 'counter' ? 'selected' : ''}>计数任务（可重复打卡）</option>
+                    <option value="daily" ${isEdit && task.type === 'daily' ? 'selected' : ''}>每日任务（每天重置）</option>
+                </select>
+            </div>
+            <div id="typeSpecificFields"></div>
+            <div class="form-group">
+                <label>描述（可选）</label>
+                <textarea id="taskDesc" rows="2" placeholder="补充说明...">${isEdit ? escapeHtml(task.desc || '') : ''}</textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end;"><button id="saveTaskBtn">${isEdit ? '保存修改' : '创建任务'}</button></div>
+        `;
+        modal.classList.add('active');
+        const closeSpan = content.querySelector('.close-modal');
+        const typeSelect = content.querySelector('#taskType');
+        const specificDiv = content.querySelector('#typeSpecificFields');
+        function updateSpecificFields() {
+            const type = typeSelect.value;
+            if (type === 'counter') {
+                const maxVal = isEdit && task.type === 'counter' ? task.max : 1;
+                specificDiv.innerHTML = `<div class="form-group"><label>目标次数</label><input id="counterMax" type="number" min="1" value="${maxVal}" placeholder="总次数"></div>`;
+            } else {
+                specificDiv.innerHTML = '';
+            }
+        }
+        typeSelect.addEventListener('change', updateSpecificFields);
+        updateSpecificFields();
+        const saveBtn = content.querySelector('#saveTaskBtn');
+        saveBtn.onclick = () => {
+            const title = content.querySelector('#taskTitle').value.trim();
+            if (!title) { alert("请输入任务标题"); return; }
+            const type = typeSelect.value;
+            const desc = content.querySelector('#taskDesc').value.trim();
+            if (isEdit) {
+                task.title = title;
+                task.type = type;
+                task.desc = desc;
+                if (type === 'counter') {
+                    const newMax = parseInt(content.querySelector('#counterMax')?.value) || 1;
+                    if (task.type !== 'counter') {
+                        task.max = newMax;
+                        task.remaining = newMax;
+                        task.completed = false;
+                    } else {
+                        if (task.max !== newMax) {
+                            const oldRemaining = task.remaining;
+                            task.max = newMax;
+                            task.remaining = Math.min(oldRemaining, newMax);
+                        }
+                    }
+                } else if (type === 'daily') {
+                    if (task.type !== 'daily') {
+                        task.completedToday = false;
+                        task.lastDate = "";
+                    }
+                } else if (type === 'simple') {
+                    if (task.type !== 'simple') {
+                        task.completed = false;
+                    }
+                }
+                if (type === 'counter' && !task.max) task.max = 1;
+                if (type === 'counter' && task.remaining === undefined) task.remaining = task.max;
+            } else {
+                let newTask = { id: nextTaskId++, title, type, desc, completed: false };
+                if (type === 'counter') {
+                    const maxVal = parseInt(content.querySelector('#counterMax')?.value) || 1;
+                    newTask.max = maxVal;
+                    newTask.remaining = maxVal;
+                } else if (type === 'daily') {
+                    newTask.completedToday = false;
+                    newTask.lastDate = "";
+                } else {
+                    newTask.completed = false;
+                }
+                course.tasks.push(newTask);
+            }
+            renderCurrentCourse();
+            debounceSave();
+            modal.classList.remove('active');
+            showToast(isEdit ? "任务已更新" : "任务已添加");
+        };
+        const closeModal = () => modal.classList.remove('active');
+        closeSpan.onclick = closeModal;
+        modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+    }
+
+    function showInputModal(title, callback) {
+        const modal = document.getElementById('globalModal');
+        const content = document.getElementById('modalContentDynamic');
+        content.innerHTML = `
+            <div class="modal-header"><span>${escapeHtml(title)}</span><span class="close-modal">&times;</span></div>
+            <div class="form-group"><input type="text" id="modalInput" placeholder="记录内容..." autofocus></div>
+            <div style="display:flex; justify-content:flex-end;"><button id="modalConfirm">确认</button></div>
+        `;
+        modal.classList.add('active');
+        const closeSpan = content.querySelector('.close-modal');
+        const confirmBtn = content.querySelector('#modalConfirm');
+        const inputEl = content.querySelector('#modalInput');
+        const close = () => modal.classList.remove('active');
+        closeSpan.onclick = close;
+        confirmBtn.onclick = () => {
+            const val = inputEl.value.trim();
+            callback(val || "已记录");
+            close();
+        };
+        modal.onclick = (e) => { if (e.target === modal) close(); };
+        inputEl.focus();
+    }
+
+    // 导入导出重置
+    function exportData() {
+        const data = { courses, currentCourseId, nextCourseId, nextTaskId };
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json"});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `course_backup_${new Date().toISOString().slice(0,19)}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+    function importData() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'application/json';
+        input.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const text = await file.text();
+            try {
+                const data = JSON.parse(text);
+                if (data.courses && Array.isArray(data.courses)) {
+                    courses = data.courses;
+                    currentCourseId = data.currentCourseId;
+                    nextCourseId = data.nextCourseId || nextCourseId;
+                    nextTaskId = data.nextTaskId || nextTaskId;
+                    if (!currentCourseId && courses.length) currentCourseId = courses[0].id;
+                    debounceSave();
+                    renderCourses();
+                    renderCurrentCourse();
+                    showToast("导入成功");
+                } else throw new Error();
+            } catch(e) { alert("文件无效"); }
+        };
+        input.click();
+    }
+    function resetAll() {
+        if (confirm("重置所有数据到初始示例？不可撤销。")) {
+            const init = initAllCourses();
+            courses = init.courses;
+            nextCourseId = init.nextCourseId;
+            nextTaskId = init.nextTaskId;
+            currentCourseId = courses[0].id;
+            debounceSave();
+            renderCourses();
+            renderCurrentCourse();
+            showToast("已重置为初始课程");
+        }
+    }
+
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    document.getElementById('playBtn').addEventListener('click', () => {
+        document.getElementById('launcher').classList.add('hide');
+        document.getElementById('app').classList.add('visible');
+        loadData();
+        renderCourses();
+        renderCurrentCourse();
+        debounceSave();
+    });
+    document.getElementById('addCourseBtn').addEventListener('click', addCourse);
+    document.getElementById('addTaskBtn').addEventListener('click', showAddTaskModal);
+    document.getElementById('exportDataBtn').addEventListener('click', exportData);
+    document.getElementById('importDataBtn').addEventListener('click', importData);
+    document.getElementById('clearAllDataBtn')?.addEventListener('click', resetAll);
+    document.getElementById('lotteryBtn').addEventListener('click', lottery);
+</script>
+</body>
+</html>
